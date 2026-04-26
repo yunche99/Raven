@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-color-theme="black-white">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#000000">
+    <title>传讯 · 心语集</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" sizes="192x192" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
+    <link rel="apple-touch-icon" href="https://file.youtochat.com/images/20260216/1771224856844_qdqqd.jpeg">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+    <style id="css-live-preview-style"></style>
+    <style id="custom-global-css-style"></style>
+    <style>
+        /* 朋友圈样式 */
+        .moments-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 500px;
+            height: 80vh;
+            background: var(--secondary-bg);
+            border-radius: 28px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+            z-index: 10002;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .moments-modal.show { display: flex; }
+        .moments-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--secondary-bg);
+        }
+        .moments-header h3 { font-size: 18px; font-weight: 600; color: var(--text-primary); }
+        .moments-close { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); }
+        .moments-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        .moment-card {
+            background: var(--primary-bg);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+        .moment-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.08); }
+        .moment-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .moment-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+        .moment-user-info { flex: 1; }
+        .moment-user-name { font-weight: 600; color: var(--text-primary); font-size: 15px; }
+        .moment-time { font-size: 10px; color: var(--text-secondary); margin-top: 2px; }
+        .moment-content {
+            color: var(--text-primary);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 12px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .moment-actions {
+            display: flex;
+            gap: 24px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+        .moment-action {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 13px;
+            transition: all 0.2s;
+            background: none;
+            border: none;
+        }
+        .moment-action:hover { color: var(--accent-color); }
+        .moment-action.liked { color: #ff4757; }
+        .create-moment-area {
+            background: var(--primary-bg);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border-color);
+        }
+        .create-moment-textarea {
+            width: 100%;
+            border: none;
+            background: none;
+            color: var(--text-primary);
+            font-size: 14px;
+            resize: none;
+            outline: none;
+            font-family: var(--font-family);
+            min-height: 80px;
+        }
+        .create-moment-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+        }
+        .word-card-selector {
+            background: rgba(var(--accent-color-rgb), 0.1);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: var(--accent-color);
+            cursor: pointer;
+        }
+        .post-moment-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .moment-comments {
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+            margin-top: 8px;
+        }
+        .comments-title { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+        .comment-item {
+            padding: 8px 12px;
+            margin-bottom: 6px;
+            background: rgba(var(--accent-color-rgb), 0.05);
+            border-radius: 12px;
+            font-size: 12px;
+        }
+        .comment-author { font-weight: 600; color: var(--accent-color); margin-bottom: 3px; }
+        .comment-body { color: var(--text-primary); }
+        .comment-time { font-size: 10px; color: var(--text-secondary); text-align: right; margin-top: 3px; }
+        .comment-row { display: flex; gap: 8px; margin-top: 10px; }
+        .comment-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            font-size: 12px;
+            outline: none;
+        }
+        .comment-input:focus { border-color: var(--accent-color); }
+        .comment-submit {
+            padding: 8px 16px;
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        /* 字卡选择弹窗 */
+        .wordcard-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 85%;
+            max-width: 320px;
+            background: var(--secondary-bg);
+            border-radius: 24px;
+            z-index: 10003;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+        }
+        .wordcard-modal.show { display: flex; }
+        .wordcard-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .wordcard-list { max-height: 400px; overflow-y: auto; padding: 12px; }
+        .wordcard-item {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.2s;
+            color: var(--text-primary);
+        }
+        .wordcard-item:hover { background: rgba(var(--accent-color-rgb), 0.1); }
+        /* 离线消息通知栏 */
+        .offline-notif {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 18px;
+            background: rgba(230,164,180,0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255,255,255,0.25);
+            flex-shrink: 0;
+            animation: slideDown 0.4s ease;
+        }
+        .offline-notif.show { display: flex; }
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .offline-notif-inner { display: flex; align-items: center; gap: 9px; }
+        .offline-notif-icon {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: rgba(255,255,255,0.35);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .offline-notif-text { font-size: 13px; color: #fff; font-weight: 500; }
+        .offline-notif-close {
+            background: rgba(255,255,255,0.25);
+            border: none; color: #fff; cursor: pointer;
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        /* 爱心消息样式 */
+        .heart-message {
+            background: rgba(255,107,107,0.15);
+            border-left: 3px solid #ff6b6b;
+        }
+        .heart-icon { color: #ff6b6b; margin-right: 4px; }
+        /* 其他补充样式 */
+        .empty-moments {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+<!-- ==================== 朋友圈弹窗 ==================== -->
+<div class="moments-modal" id="moments-modal">
+    <div class="moments-header">
+        <h3><i class="fas fa-map-marker-alt"></i> 朋友圈</h3>
+        <button class="moments-close" onclick="closeMoments()">&times;</button>
+    </div>
+    <div class="moments-content" id="moments-content">
+        <div class="create-moment-area">
+            <textarea class="create-moment-textarea" id="moment-text" placeholder="分享此刻的心情..."></textarea>
+            <div class="create-moment-footer">
+                <div class="word-card-selector" onclick="openWordCardSelector()">
+                    <i class="fas fa-comment-dots"></i> 使用字卡
+                </div>
+                <button class="post-moment-btn" onclick="postMoment()">发布</button>
+            </div>
+        </div>
+        <div id="moments-list"></div>
+    </div>
+</div>
+<!-- ==================== 字卡选择弹窗 ==================== -->
+<div class="wordcard-modal" id="wordcard-modal">
+    <div class="wordcard-header">
+        <h4><i class="fas fa-comment-dots"></i> 选择字卡</h4>
+        <button class="moments-close" onclick="closeWordCardSelector()">&times;</button>
+    </div>
+    <div class="wordcard-list" id="wordcard-list"></div>
+</div>
+
+<!-- ==================== 离线消息提醒浮层 ==================== -->
+<div class="offline-notif" id="offline-notif">
+    <div class="offline-notif-inner">
+        <div class="offline-notif-icon"><i class="fas fa-heart"></i></div>
+        <div class="offline-notif-text" id="offline-notif-text">联系人在离线期间给您发了0条消息</div>
+    </div>
+    <button class="offline-notif-close" id="offline-notif-close">&times;</button>
+</div>
+
+<!-- ==================== 原有聊天界面 ==================== -->
+<div id="tour-overlay" class="tour-overlay"><div id="tour-highlight-box" class="tour-highlight-box"></div><div id="tour-popover" class="tour-popover"><div class="tour-popover-header"><span id="tour-title" class="tour-title"></span><span id="tour-step-counter" class="tour-step-counter"></span></div><div id="tour-content" class="tour-popover-content"></div><div class="tour-popover-footer"><button id="tour-skip-btn" class="tour-btn tour-btn-skip">跳过</button><div class="tour-navigation"><button id="tour-prev-btn" class="tour-btn"><i class="fas fa-arrow-left"></i> 上一步</button><button id="tour-next-btn" class="tour-btn tour-btn-primary">下一步 <i class="fas fa-arrow-right"></i></button></div></div></div></div>
+
+<div class="welcome-animation" id="welcome-animation"><div class="welcome-bg-gradient"></div><div class="stars-container" id="stars-container"></div><div class="welcome-particles" id="welcome-particles"></div><div id="welcome-meteors" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;"></div><div class="welcome-content-wrapper"><div class="logo-tech-container"><div class="logo-circle-outer"></div><div class="logo-circle-inner"></div><div class="logo-icon-main"><i class="fas fa-satellite-dish"></i></div><div class="orbit-dot"></div><div class="orbit-dot-2"></div><div class="orbit-dot-3"></div></div><div class="text-tech-container"><div class="welcome-title-glitch" id="welcome-title-glitch" data-text="传讯">加载失败</div><div class="welcome-subtitle-scramble" id="welcome-subtitle-scramble">请重试／更换平台/更换网络</div></div><div class="loader-tech"><div class="loader-tech-bar" id="loader-tech-bar"></div></div><div id="loader-status-text" style="font-size:10px;opacity:0.5;letter-spacing:1px;color:var(--welcome-text-sub);margin-top:4px;font-family:monospace;"></div></div></div>
+
+<button id="immersive-exit-btn" onclick="toggleImmersiveMode(false)" title="退出沉浸模式"><i class="fas fa-expand"></i></button>
+
+<div class="header">
+    <div class="header-motto"></div>
+    <div class="header-inner">
+        <div class="user-info"><div id="partner-name" class="username">梦角</div><div id="partner-avatar-container" class="avatar-container"><div class="avatar" id="partner-avatar"><i class="fas fa-user"></i></div></div><div class="status" id="partner-status"><span>在线</span></div></div>
+        <div class="header-actions">
+            <button id="daily-greeting-btn" class="action-btn" title="今日公告" onclick="reopenDailyGreeting()"><i class="fas fa-newspaper"></i></button>
+            <button id="advanced-shortcut-btn" class="action-btn" title="高级功能"><i class="fa-solid fa-gem"></i></button>
+            <button id="settings-btn" class="action-btn" title="设置"><i class="fas fa-cog"></i></button>
+        </div>
+        <div class="user-info"><div class="username" id="my-name">我</div><div id="my-avatar-container" class="avatar-container"><div class="avatar" id="my-avatar"><i class="fas fa-user"></i></div></div><div class="status" id="my-status-container"><span id="my-status-text">在线</span></div></div>
+    </div>
+</div>
+
+<div class="main-chat-area">
+    <div class="history-loader" id="history-loader"><div class="history-spinner"></div></div>
+    <div class="chat-container" id="chat-container">
+        <div class="message-wrapper received">
+            <div class="message-avatar hidden"><i class="fas fa-user"></i></div>
+            <div class="message-content-wrapper">
+                <div class="message message-received">✨ 你好呀~ 欢迎来到这里</div>
+                <div class="message-meta"><span class="timestamp">刚刚</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="empty-state" id="empty-state" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;width:100%;pointer-events:none;z-index:1;"><div style="position:relative;margin-bottom:20px;"><i class="fas fa-heart" style="font-size:52px;opacity:0.55;color:var(--accent-color);"></i><i class="fas fa-comment-dots" style="position:absolute;bottom:-6px;right:-10px;font-size:26px;opacity:0.65;color:var(--accent-color);"></i></div><p style="font-size:15px;font-weight:600;color:var(--accent-color);opacity:0.9;letter-spacing:1px;">✦ 我们的故事，始于此刻 ✦</p><p style="font-size:12px;margin-top:8px;opacity:0.65;letter-spacing:0.5px;color:var(--text-secondary);">说点什么，让对话开始吧</p></div>
+    <div id="typing-indicator-wrapper"><div class="typing-indicator" id="typing-indicator"><div class="typing-indicator-avatar" id="typing-indicator-avatar"><i class="fas fa-user"></i></div><span class="typing-indicator-label" id="typing-indicator-label"></span><div class="typing-dots"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>
+
+    <div class="input-area-wrapper">
+        <div class="batch-preview" id="batch-preview"></div>
+        <div id="reply-preview-container"></div>
+        <div class="input-area">
+            <button class="combo-btn input-btn" id="combo-btn" title="表情库"><i class="fa-solid fa-face-smile"></i></button>
+            <textarea class="message-input" data-keep-focus="true" id="message-input" placeholder="" rows="1"></textarea>
+            <div class="input-buttons">
+                <div class="continue-btn-wrapper" id="continue-btn-wrapper">
+                    <div class="continue-sub-btns" id="continue-sub-btns">
+                        <button class="continue-sub-btn input-btn" id="continue-reply-btn" title="继续回复"><i class="fa-solid fa-comment-dots"></i></button>
+                        <button class="continue-sub-btn input-btn shut-up-sub-btn" id="shutUpBtn" title="打断对方回复"><i class="fa-solid fa-comment-slash"></i></button>
+                    </div>
+                    <button class="action-btn input-btn" id="continue-btn" title="更多操作"><i class="fa-solid fa-ellipsis"></i></button>
+                </div>
+                <button class="send-btn input-btn" id="send-btn" title="发送消息"><i class="fas fa-paper-plane"></i></button>
+            </div>
+            <input type="file" id="image-input" class="file-input" accept="image/*">
+        </div>
+    </div>
+</div>
+
+<!-- 原有模态框 -->
+<div class="modal" id="edit-modal" style="z-index:3000;"><div class="modal-content"><div class="modal-title"><i class="fas fa-user-edit"></i><span id="edit-modal-title">修改昵称</span></div><input type="text" class="modal-input" id="name-input" placeholder="输入新昵称"><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" id="cancel-edit">取消</button><button class="modal-btn modal-btn-primary" id="save-name" disabled>保存</button></div></div></div>
+<div class="modal" id="avatar-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-portrait"></i><span id="avatar-modal-title">上传头像</span></div><input type="file" class="modal-input" id="avatar-input" accept="image/*"><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" id="cancel-avatar">取消</button><button class="modal-btn modal-btn-primary" id="save-avatar">保存</button></div></div></div>
+<div class="modal" id="note-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-sticky-note"></i><span>编辑注释</span></div><textarea class="modal-textarea" id="note-input" placeholder="为这条消息添加注释..."></textarea><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" id="cancel-note">取消</button><button class="modal-btn modal-btn-primary" id="save-note">保存</button></div></div></div>
+
+<div class="modal" id="settings-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-cog"></i><span>设置</span></div><div class="settings-grid"><div class="settings-card" id="appearance-settings"><i class="fas fa-palette"></i><span>外观设置</span></div><div class="settings-card" id="chat-settings"><i class="fas fa-comments"></i><span>聊天设置</span></div><div class="settings-card" id="advanced-settings"><i class="fa-solid fa-gem"></i><span>高级功能</span></div><div class="settings-card" id="data-settings"><i class="fas fa-database"></i><span>数据管理</span></div></div><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" id="cancel-settings">关闭</button></div></div></div>
+
+<div class="modal" id="appearance-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-palette"></i><span>外观设置</span></div><div id="appearance-nav-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"><div class="settings-card" onclick="hideModal(document.getElementById('appearance-modal'));showModal(document.getElementById('theme-modal'))"><i class="fas fa-paint-roller"></i><span>主题配色</span></div><div class="settings-card" onclick="hideModal(document.getElementById('appearance-modal'));showModal(document.getElementById('font-bg-modal'))"><i class="fas fa-font"></i><span>背景 & 字体</span></div><div class="settings-card" onclick="hideModal(document.getElementById('appearance-modal'));showModal(document.getElementById('bubble-css-modal'))"><i class="fas fa-comment"></i><span>气泡 & CSS</span></div><div class="settings-card" onclick="hideModal(document.getElementById('appearance-modal'));showModal(document.getElementById('chat-avatar-settings-modal'))"><i class="fas fa-user-circle"></i><span>聊天头像</span></div></div><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('appearance-modal'));showModal(document.getElementById('settings-modal'))">返回</button><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('appearance-modal'))">关闭</button></div></div></div>
+
+<div class="modal" id="theme-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-paint-roller"></i><span>主题配色</span></div><div class="theme-picker" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;"><button class="theme-color-btn" data-theme="gold" style="background:#c5a47e;"></button><button class="theme-color-btn" data-theme="blue" style="background:#7FA6CD;"></button><button class="theme-color-btn" data-theme="purple" style="background:#BB9EC7;"></button><button class="theme-color-btn" data-theme="green" style="background:#7BC8A4;"></button><button class="theme-color-btn" data-theme="pink" style="background:#F4A6B3;"></button></div><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('theme-modal'));showModal(document.getElementById('appearance-modal'))">返回</button><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('theme-modal'))">关闭</button></div></div></div>
+<div class="modal" id="font-bg-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-font"></i><span>背景 & 字体</span></div><div><input type="range" id="font-size-slider" min="12" max="24" value="16"><span id="font-size-value">16px</span></div><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('font-bg-modal'));showModal(document.getElementById('appearance-modal'))">返回</button><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('font-bg-modal'))">关闭</button></div></div></div>
+<div class="modal" id="bubble-css-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-comment"></i><span>气泡 & CSS</span></div><textarea id="custom-bubble-css" placeholder="自定义气泡样式..."></textarea><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('bubble-css-modal'));showModal(document.getElementById('appearance-modal'))">返回</button><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('bubble-css-modal'))">关闭</button></div></div></div>
+<div class="modal" id="chat-avatar-settings-modal"><div class="modal-content"><div class="modal-title"><i class="fas fa-user-circle"></i><span>聊天头像</span></div><div>头像设置选项</div><div class="modal-buttons"><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('chat-avatar-settings-modal'));showModal(document.getElementById('appearance-modal'))">返回</button><button class="modal-btn modal-btn-secondary" onclick="hideModal(document.getElementById('chat-avatar-settings-modal'))">关闭</button></div></div></div>
+
+<script>
+// ==================== 辅助函数 ====================
+function showModal(modal) { if(modal) modal.style.display = 'flex'; }
+function hideModal(modal) { if(modal) modal.style.display = 'none'; }
+function toggleImmersiveMode(val) { console.log('toggleImmersiveMode', val); }
+function reopenDailyGreeting() { alert('今日公告'); }
+
+// ==================== 表情库数据 ====================
+let stickerGroups = JSON.parse(localStorage.getItem('stickerGroups_v2') || JSON.stringify([
+    { id: 'group_default', name: '默认分组', emoji: '📁', order: 0, stickers: [
+        { id: 's1', type: 'emoji', value: '😊', name: '微笑' },
+        { id: 's2', type: 'emoji', value: '🥰', name: '爱了' },
+        { id: 's3', type: 'emoji', value: '😂', name: '笑哭' }
+    ]}
+]));
+
+// ==================== 朋友圈功能 ====================
+let moments = JSON.parse(localStorage.getItem('moments_v3') || '[]');
+let currentUser = { name: '我', avatar: '😊' };
+const wordCards = ["今日份的温柔，送给你 💕","想念是会呼吸的痛 💭","你是我这一生最温柔的羁绊 🌸","愿世间美好，与你环环相扣 ✨","今天的风很温柔，就像你一样 🍃","想把所有的温柔都攒起来给你 💝","遇见你，是我最美的意外 🌙","心里有光，慢食三餐 🍜","愿你眼中总有光芒，活成你想要的模样 🌟","所有的道别里，我最喜欢明天见 👋"];
+
+function initMoments() {
+    if(moments.length === 0) {
+        moments = [
+            { id: 'm1', userName: '梦角', userAvatar: '🌟', content: '今天天气真好，想和你一起散步 🌸', time: Date.now() - 86400000, likes: [], comments: [] },
+            { id: 'm2', userName: '我', userAvatar: '😊', content: '做了一个很美的梦，梦里有你 💭', time: Date.now() - 172800000, likes: [], comments: [] }
+        ];
+        saveMoments();
+    }
+    renderMoments();
+}
+function saveMoments() { localStorage.setItem('moments_v3', JSON.stringify(moments)); }
+function formatTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diff = now - date;
+    if(diff < 3600000) return `${Math.floor(diff/60000)}分钟前`;
+    if(diff < 86400000) return `${Math.floor(diff/3600000)}小时前`;
+    return `${date.getMonth()+1}/${date.getDate()}`;
+}
+function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+function renderMoments() {
+    const container = document.getElementById('moments-list');
+    if(!container) return;
+    if(moments.length === 0) { container.innerHTML = '<div class="empty-moments"><i class="fas fa-image"></i><p>暂无动态，发布第一条朋友圈吧~</p></div>'; return; }
+    const sorted = [...moments].sort((a,b) => b.time - a.time);
+    container.innerHTML = sorted.map(moment => `
+        <div class="moment-card" data-id="${moment.id}">
+            <div class="moment-header">
+                <div class="moment-avatar">${moment.userAvatar || '👤'}</div>
+                <div class="moment-user-info">
+                    <div class="moment-user-name">${escapeHtml(moment.userName)}</div>
+                    <div class="moment-time">${formatTime(moment.time)}</div>
+                </div>
+            </div>
+            <div class="moment-content">${escapeHtml(moment.content).replace(/\n/g, '<br>')}</div>
+            <div class="moment-actions">
+                <button class="moment-action ${moment.likes && moment.likes.includes(currentUser.name) ? 'liked' : ''}" onclick="toggleLike('${moment.id}')">
+                    <i class="fas fa-heart"></i> <span>${moment.likes?.length || 0}</span>
+                </button>
+                <button class="moment-action" onclick="showCommentInput('${moment.id}')">
+                    <i class="fas fa-comment"></i> <span>${moment.comments?.length || 0}</span>
+                </button>
+            </div>
+            <div class="moment-comments" id="comments-${moment.id}">
+                ${moment.comments && moment.comments.length > 0 ? `<div class="comments-title">💬 ${moment.comments.length}条评论</div>` + moment.comments.map(c => `<div class="comment-item"><div class="comment-author">${escapeHtml(c.user)}</div><div class="comment-body">${escapeHtml(c.content)}</div><div class="comment-time">${formatTime(c.time)}</div></div>`).join('') : '<div class="comments-title">暂无评论</div>'}
+                <div class="comment-row" id="comment-row-${moment.id}" style="display:none;">
+                    <input type="text" class="comment-input" id="comment-input-${moment.id}" placeholder="写下评论...">
+                    <button class="comment-submit" onclick="submitComment('${moment.id}')">发送</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+function toggleLike(momentId) {
+    const moment = moments.find(m => m.id === momentId);
+    if(moment) {
+        const idx = moment.likes?.indexOf(currentUser.name);
+        if(idx === -1) { moment.likes = moment.likes || []; moment.likes.push(currentUser.name); }
+        else { moment.likes.splice(idx, 1); }
+        saveMoments();
+        renderMoments();
+    }
+}
+function showCommentInput(momentId) {
+    const row = document.getElementById(`comment-row-${momentId}`);
+    if(row) row.style.display = 'flex';
+}
+function submitComment(momentId) {
+    const input = document.getElementById(`comment-input-${momentId}`);
+    const content = input?.value.trim();
+    if(!content) return;
+    const moment = moments.find(m => m.id === momentId);
+    if(moment) {
+        moment.comments = moment.comments || [];
+        moment.comments.push({ user: currentUser.name, content: content, time: Date.now() });
+        saveMoments();
+        renderMoments();
+    }
+}
+function postMoment() {
+    const textarea = document.getElementById('moment-text');
+    const content = textarea.value.trim();
+    if(!content) { alert('请输入内容'); return; }
+    moments.unshift({ id: 'm_' + Date.now(), userName: currentUser.name, userAvatar: currentUser.avatar, content: content, time: Date.now(), likes: [], comments: [] });
+    saveMoments();
+    renderMoments();
+    textarea.value = '';
+}
+function openMoments() { renderMoments(); document.getElementById('moments-modal').classList.add('show'); }
+function closeMoments() { document.getElementById('moments-modal').classList.remove('show'); }
+function openWordCardSelector() {
+    const container = document.getElementById('wordcard-list');
+    container.innerHTML = wordCards.map(card => `<div class="wordcard-item" onclick="selectWordCard('${escapeHtml(card).replace(/'/g, "\\'")}')">${escapeHtml(card)}</div>`).join('');
+    document.getElementById('wordcard-modal').classList.add('show');
+}
+function closeWordCardSelector() { document.getElementById('wordcard-modal').classList.remove('show'); }
+function selectWordCard(card) { document.getElementById('moment-text').value = card; closeWordCardSelector(); }
+
+// ==================== 离线消息功能 ====================
+let offlineMessages = JSON.parse(localStorage.getItem('offlineMessages_v3') || '[]');
+let isUserOnline = true;
+let hasShownReminder = false;
+
+function sendFromPartner(content) {
+    const message = { id: 'off_' + Date.now(), content: content, time: Date.now(), isHeart: true };
+    if(isUserOnline) { addHeartMessageToChat(content); }
+    else { offlineMessages.push(message); localStorage.setItem('offlineMessages_v3', JSON.stringify(offlineMessages)); }
+}
+function addHeartMessageToChat(content) {
+    const chatContainer = document.getElementById('chat-container');
+    if(!chatContainer) return;
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'message-wrapper received';
+    messageDiv.innerHTML = `<div class="message-avatar hidden"></div><div class="message-content-wrapper"><div class="group-sender-name"><i class="fas fa-heart heart-icon"></i> 梦角</div><div class="message message-received heart-message">${escapeHtml(content)}</div><div class="message-meta"><span class="timestamp">${new Date().toLocaleTimeString()}</span></div></div>`;
+    chatContainer.appendChild(messageDiv);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+    let history = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+    history.push({ content: content, isFromPartner: true, time: Date.now(), isHeart: true });
+    localStorage.setItem('chatHistory', JSON.stringify(history));
+}
+function checkOfflineMessages() {
+    if(offlineMessages.length > 0 && !hasShownReminder) {
+        hasShownReminder = true;
+        const notif = document.getElementById('offline-notif');
+        const text = document.getElementById('offline-notif-text');
+        text.innerHTML = `<i class="fas fa-heart"></i> 联系人在您离线期间发送了 ${offlineMessages.length} 条消息`;
+        notif.classList.add('show');
+        setTimeout(() => { notif.classList.remove('show'); }, 8000);
+    }
+}
+function showOfflineMessagesAndLoad() {
+    if(offlineMessages.length === 0) return;
+    for(const msg of offlineMessages) { addHeartMessageToChat(msg.content); }
+    const count = offlineMessages.length;
+    offlineMessages = [];
+    localStorage.setItem('offlineMessages_v3', JSON.stringify(offlineMessages));
+    document.getElementById('offline-notif').classList.remove('show');
+    hasShownReminder = false;
+    alert(`❤️ 您收到了 ${count} 条来自联系人的离线消息`);
+}
+function setUserOnline(online) { isUserOnline = online; if(isUserOnline) checkOfflineMessages(); }
+
+// ==================== 发送消息 ====================
+function sendUserMessage() {
+    const input = document.getElementById('message-input');
+    const content = input.value.trim();
+    if(!content) return;
+    const chatContainer = document.getElementById('chat-container');
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'message-wrapper sent';
+    messageDiv.innerHTML = `<div class="message-avatar hidden"></div><div class="message-content-wrapper"><div class="message message-sent">${escapeHtml(content)}</div><div class="message-meta"><span class="timestamp">${new Date().toLocaleTimeString()}</span></div></div>`;
+    chatContainer.appendChild(messageDiv);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+    input.value = '';
+    let history = JSON.parse(localStorage.getItem('chatHistory') || '[]');
+    history.push({ content: content, isFromPartner: false, time: Date.now() });
+    localStorage.setItem('chatHistory', JSON.stringify(history));
+}
+
+// ==================== 高级功能菜单 ====================
+function showAdvancedMenu() {
+    let menu = document.getElementById('advanced-menu');
+    if(menu) { menu.remove(); return; }
+    menu = document.createElement('div');
+    menu.id = 'advanced-menu';
+    menu.style.cssText = `position:fixed; bottom:80px; right:20px; background:var(--secondary-bg); border-radius:16px; box-shadow:0 8px 24px rgba(0,0,0,0.2); padding:12px; z-index:10000; min-width:160px; border:1px solid var(--border-color);`;
+    menu.innerHTML = `<div style="display:flex; flex-direction:column; gap:8px;"><button onclick="openMoments(); this.closest('#advanced-menu')?.remove()" style="background:none; border:none; padding:8px; text-align:left; cursor:pointer;"><i class="fas fa-map-marker-alt"></i> 🌟 朋友圈</button><button onclick="testOfflineMessage(); this.closest('#advanced-menu')?.remove()" style="background:none; border:none; padding:8px; text-align:left; cursor:pointer;"><i class="fas fa-envelope"></i> 📨 测试离线消息</button></div>`;
+    document.body.appendChild(menu);
+    document.addEventListener('click', function rm(e) { if(!menu.contains(e.target) && !e.target.closest('#advanced-shortcut-btn')) { menu.remove(); document.removeEventListener('click', rm); } });
+}
+function testOfflineMessage() {
+    const wasOnline = isUserOnline;
+    setUserOnline(false);
+    const testMsg = prompt('输入要发送的离线消息（联系人将发送）:', '想你啦 💕');
+    if(testMsg) { sendFromPartner(testMsg); alert(`离线消息已保存\n当前离线消息数: ${offlineMessages.length}`); }
+    setUserOnline(wasOnline);
+    if(wasOnline) checkOfflineMessages();
+}
+
+// ==================== 页面初始化 ====================
+document.addEventListener('DOMContentLoaded', function() {
+    initMoments();
+    document.getElementById('advanced-shortcut-btn').onclick = showAdvancedMenu;
+    document.getElementById('send-btn').onclick = sendUserMessage;
+    document.getElementById('offline-notif-close').onclick = (e) => { e.stopPropagation(); document.getElementById('offline-notif').classList.remove('show'); };
+    document.getElementById('offline-notif').onclick = (e) => { if(!e.target.classList.contains('offline-notif-close')) showOfflineMessagesAndLoad(); };
+    document.getElementById('message-input').addEventListener('keypress', function(e) { if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendUserMessage(); } });
+    document.getElementById('combo-btn').onclick = () => { alert('表情库功能\n当前有 ' + stickerGroups.reduce((a,g)=>a+g.stickers.length,0) + ' 个表情'); };
+    document.getElementById('continue-btn').onclick = () => { document.getElementById('continue-sub-btns').classList.toggle('show'); };
+    document.getElementById('continue-reply-btn').onclick = () => { alert('继续回复功能'); };
+    document.getElementById('shutUpBtn').onclick = () => { alert('打断回复功能'); };
+    document.addEventListener('click', function(e) { if(!e.target.closest('#continue-btn-wrapper')) document.getElementById('continue-sub-btns')?.classList.remove('show'); });
+    document.querySelectorAll('.theme-color-btn').forEach(btn => { btn.onclick = () => { document.documentElement.setAttribute('data-color-theme', btn.getAttribute('data-theme')); }; });
+    const fontSizeSlider = document.getElementById('font-size-slider');
+    if(fontSizeSlider) { fontSizeSlider.oninput = () => { document.documentElement.style.setProperty('--font-size', fontSizeSlider.value + 'px'); document.getElementById('font-size-value').textContent = fontSizeSlider.value + 'px'; }; }
+    setUserOnline(true);
+    window.onclick = function(e) { if(e.target.classList && e.target.classList.contains('modal')) e.target.style.display = 'none'; if(e.target.classList && e.target.classList.contains('moments-modal')) closeMoments(); if(e.target.classList && e.target.classList.contains('wordcard-modal')) closeWordCardSelector(); };
+});
+window.toggleLike = toggleLike; window.showCommentInput = showCommentInput; window.submitComment = submitComment; window.selectWordCard = selectWordCard; window.sendFromPartner = sendFromPartner; window.showOfflineMessagesAndLoad = showOfflineMessagesAndLoad; window.openMoments = openMoments; window.closeMoments = closeMoments; window.testOfflineMessage = testOfflineMessage;
+</script>
+</body>
+</html>
+
